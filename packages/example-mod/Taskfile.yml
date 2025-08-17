@@ -1,0 +1,55 @@
+version: '3'
+
+tasks:
+  build:
+    cmds:
+      - $(which mkdir) -p target/megaton-new/none/include/rust
+      - $(which mkdir) -p target/megaton-new/none/include/example-rs
+      - $(which mkdir) -p target/megaton-new/none/cxxsrc
+
+      # Generate code using cxxbridge
+      # 
+      # Build Tool Team: The new megaton should scan all the rust source tree to see
+      # if #[cxx::bridge] attribute exists. If so, that file needs to be processed
+      # by cxxbridge.
+      #
+      # The reason why we use the `cxxbridge` command instead of the recommended way to 
+      # build the generated .cc code (with build.rs), is because it's easier to just let 
+      # megaton do it by including the generated code as source. 
+      # If we let cargo do it, we have to setup the build flags and incremental build 
+      # properly in build.rs, as cargo does not know megaton project structure.
+      #
+      # I think we also want to ship with a locked version of cxx that's known to work.
+      # This will also prevent any issues between an old cxxbridge command and a new cxx crate.
+      - cxxbridge src/lib.rs -o target/megaton-new/none/include/example-rs/lib.rs.h
+      - cxxbridge src/lib.rs -o target/megaton-new/none/cxxsrc/lib.rs.cc
+      # This can be pre-built and shipped with megaton - if we ship the binary
+      - cxxbridge --header -o target/megaton-new/none/include/rust/cxx.h
+      # # Build our rust code into a staticlib
+      - task: build-cargo
+      # # Build our mod with (old) megaton, See Megaton.toml
+      - megaton build
+
+  build-cargo:
+    env:
+      # these would be supplied by megaton build tool
+      # this is needed to ensure any C code built by cargo
+      # is also built by the same compiler
+      CC: /opt/devkitpro/devkitA64/bin/aarch64-none-elf-gcc
+      CXX: /opt/devkitpro/devkitA64/bin/aarch64-none-elf-g++
+      AR: /opt/devkitpro/devkitA64/bin/aarch64-none-elf-ar
+      # this will use release build but still have symbols..
+      # maybe an option in Megaton.toml
+      # CARGO_PROFILE_RELEASE_DEBUG: true
+    cmds:
+      # --release is needed to remove unnecessary dynamic symbols
+      # to pass the symbol checker
+      - cargo +megaton build --release --target aarch64-unknown-hermit
+     
+
+
+
+  # this is to upload the mod to console via ftp. you don't need to worry about this
+  upload:
+    cmds:
+      - lftp 192.168.0.170:5000 < scripts/lftp-upload.sh

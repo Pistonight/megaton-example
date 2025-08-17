@@ -1,0 +1,8 @@
+[submodule "botw"]
+	path = packages/botw
+	url = https://github.com/Pistonight/botw-decomp
+	branch = dev
+[submodule "botw-symbols"]
+	path = packages/botw-symbols
+	url = https://github.com/Pistonight/botw-symbols
+	branch = main
