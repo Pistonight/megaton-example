@@ -19,7 +19,7 @@ tasks:
       # If we let cargo do it, we have to setup the build flags and incremental build 
       # properly in build.rs, as cargo does not know megaton project structure.
       #
-      # I think we also want to ship with a locked version of cxx that's known to work.
+      # We also want to ship with a locked version of cxx that's known to work.
       # This will also prevent any issues between an old cxxbridge command and a new cxx crate.
       - cxxbridge src/lib.rs -o target/megaton-new/none/include/example-rs/lib.rs.h
       - cxxbridge src/lib.rs -o target/megaton-new/none/cxxsrc/lib.rs.cc
